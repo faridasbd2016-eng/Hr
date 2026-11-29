@@ -1,5 +1,4 @@
 {
-  "version": "2.8.2",
-  "date": "2026-11-29",
-  "notes": "Mobile fixes: menu, tap targets, no redraw while touching, pull-to-refresh, pharmacy mobile nav"
+  "version": "4.0.2",
+  "notes": "Login পাতায় Cloud Setup শুধু দরকার হলে"
 }
