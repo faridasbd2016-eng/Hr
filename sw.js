@@ -6,7 +6,7 @@
    • Cloud Sync (Apps Script / Supabase) কখনো ক্যাশ হয় না
    নতুন build দিলে নিচের VERSION বদলে দিন। */
 const PREFIX = 'amaz-hr-';
-const VERSION = 'amaz-hr-v3.6.3';
+const VERSION = 'amaz-hr-v4.0';
 const LIBS = 'amaz-hr-libs-v1';
 const SHELL = ['./index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './version.json'];
 const CDN_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
