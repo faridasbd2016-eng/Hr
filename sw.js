@@ -1,146 +1,45 @@
-/* AMAZ HR — Service Worker (GitHub Pages)
-   একবার ইন্টারনেট সহ খোলার পর সবসময় ইন্টারনেট ছাড়াও খোলে।
-   • install: প্রতিটা ফাইল আলাদা করে ক্যাশে রাখা হয় — একটা ফাইল (আইকন ইত্যাদি) না পেলেও বাকিগুলো থাকে
-   • index.html (navigate): আগে নেটওয়ার্ক (৩.৫ সেকেন্ড), না পেলে যেকোনো ক্যাশ থেকে — কখনো ERR_FAILED নয়
-   • CDN লাইব্রেরি/ফন্ট: cache-first, আলাদা স্থায়ী ক্যাশে (ভার্সন বদলালেও মোছে না)
-   • Cloud Sync (Apps Script / Supabase) কখনো ক্যাশ হয় না
-   নতুন build দিলে নিচের VERSION বদলে দিন। */
-const PREFIX = 'amaz-hr-';
-const VERSION = 'amaz-hr-v4.0';
-const LIBS = 'amaz-hr-libs-v1';
-const SHELL = ['./index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './version.json'];
-const CDN_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
-const NAV_TIMEOUT = 3500;
+/* AMAZ Diagnostic — service worker
+   Opens offline after it has been opened once with internet; loads the newest index.html when online. */
+const PREFIX='amaz-diagnostic-v';
+const CACHE=PREFIX+'25';
+const LIBS='amaz-diagnostic-libs-v1';            /* CDN libraries — kept across versions */
+const SHELL=['./index.html','./manifest.webmanifest','./app-icon-192.png','./app-icon-512.png','./app-icon-maskable-192.png','./app-icon-maskable-512.png'];
+const CDN=/^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
-self.addEventListener('install', e => {
-  e.waitUntil((async () => {
-    const c = await caches.open(VERSION);
-    await Promise.all(SHELL.map(u =>
-      fetch(u, { cache: 'reload' })
-        .then(res => { if (res && res.ok) return c.put(u, res); })
-        .catch(() => {})
-    ));
-    // index.html দুই key তেই: './index.html' আর './'
-    try {
-      let idx = await c.match('./index.html');
-      if (!idx) {
-        const r = await fetch('./', { cache: 'reload' }).catch(() => null);
-        if (r && r.ok) { await c.put('./index.html', r.clone()); idx = r; }
-      }
-      if (idx) await c.put('./', idx.clone ? idx.clone() : idx);
-    } catch (err) {}
-    await self.skipWaiting();
-  })());
-});
+/* install: every file on its own — one missing file never stops the rest */
+self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(CACHE);
+  await Promise.all(SHELL.map(u=>fetch(u,{cache:'reload'}).then(r=>{if(r&&r.ok)return c.put(u,r.clone()).then(()=>{if(u==='./index.html')return c.put('./',r.clone())})}).catch(()=>{})));
+  await self.skipWaiting()})())});
 
-self.addEventListener('activate', e => {
-  e.waitUntil((async () => {
-    try {
-      const c = await caches.open(VERSION);
-      const ok = await c.match('./index.html');
-      if (ok) {
-        const keys = await caches.keys();
-        await Promise.all(keys
-          .filter(k => k.startsWith(PREFIX) && k !== VERSION && k !== LIBS)
-          .map(k => caches.delete(k)));
-      }
-    } catch (err) {}
-    await self.clients.claim();
-  })());
-});
+/* activate: remove older caches of THIS app only — and only when the new cache really has index.html */
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{const c=await caches.open(CACHE);const ok=await c.match('./index.html');
+  if(ok){const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))}
+  await self.clients.claim()})())});
+self.addEventListener('message',e=>{if(e.data==='skipWaiting')self.skipWaiting()});
 
-function offlinePage() {
-  const html = '<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<title>AMAZ HR — ইন্টারনেট নেই</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;' +
-    'font-family:"Noto Sans Bengali",system-ui,sans-serif;background:#F4F6FA;color:#0B1B3A}.b{background:#fff;border-radius:16px;padding:32px 28px;' +
-    'max-width:360px;text-align:center;box-shadow:0 8px 30px rgba(11,27,58,.12)}h1{font-size:20px;margin:0 0 10px}p{margin:0 0 20px;color:#475569;line-height:1.6}' +
-    'button{background:#2563EB;color:#fff;border:0;border-radius:10px;padding:12px 26px;font-size:16px;cursor:pointer}</style></head><body><div class="b">' +
-    '<h1>📡 ইন্টারনেট নেই</h1><p>অ্যাপটা এখনো এই ডিভাইসে সেভ হয়নি। একবার ইন্টারনেট সহ খুলুন — তারপর থেকে ইন্টারনেট ছাড়াও খুলবে।</p>' +
-    '<button onclick="location.reload()">🔄 আবার চেষ্টা</button></div></body></html>';
-  return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-}
+const OFFLINE_HTML=`<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AMAZ Diagnostic</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,'Nirmala UI',sans-serif;background:#0f172a;color:#fff;text-align:center}div{padding:24px}h2{margin:.3em 0}p{color:#cbd5e1}button{margin-top:14px;padding:11px 26px;border:0;border-radius:10px;background:#0f766e;color:#fff;font-size:16px;cursor:pointer}</style></head>
+<body><div><div style="font-size:46px">📡</div><h2>ইন্টারনেট নেই</h2><p>অ্যাপটি একবার ইন্টারনেট সহ খুলুন — তারপর ইন্টারনেট ছাড়াও খুলবে।</p><button onclick="location.reload()">আবার চেষ্টা</button></div></body></html>`;
 
-async function cachedIndex() {
-  const opts = { ignoreSearch: true };
-  const mine = await caches.open(VERSION);
-  return (await mine.match('./index.html', opts)) ||
-         (await caches.match('./index.html', opts)) ||
-         (await caches.match('./', opts)) ||
-         (await caches.match('index.html', opts)) ||
-         (await caches.match(new URL('./', self.registration.scope).href, opts)) ||
-         (await caches.match(new URL('./index.html', self.registration.scope).href, opts));
-}
+const withTimeout=(url,opt,ms)=>{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),ms);return fetch(url,{...opt,signal:ac.signal}).finally(()=>clearTimeout(t))};
+async function fromAnyCache(){for(const k of ['./index.html','./','index.html']){const r=await caches.match(k,{ignoreSearch:true});if(r)return r}
+  const scope=self.registration.scope;for(const k of [scope+'index.html',scope]){const r=await caches.match(k,{ignoreSearch:true});if(r)return r}return null}
 
-async function handleNavigate(req) {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), NAV_TIMEOUT);
-  try {
-    const res = await fetch(req, { signal: ctrl.signal, cache: 'no-store' });
-    clearTimeout(t);
-    if (res && res.ok && (res.headers.get('content-type') || '').includes('text/html')) {
-      const c = await caches.open(VERSION);
-      await c.put('./index.html', res.clone());
-      await c.put('./', res.clone());
-      return res;
-    }
-    if (res && res.ok) return res;
-    const hit = await cachedIndex();
-    return hit || res;
-  } catch (err) {
-    clearTimeout(t);
-    const hit = await cachedIndex();
-    return hit || offlinePage();
-  }
-}
+async function page(){const fresh=new URL('./index.html',self.registration.scope);fresh.searchParams.set('b',Date.now());   /* cache-busting so GitHub's CDN cannot give an old copy */
+  try{const r=await withTimeout(fresh.href,{cache:'no-store'},3500);
+    if(r&&r.ok){const c=await caches.open(CACHE);await c.put('./index.html',r.clone());await c.put('./',r.clone());return r}}catch(e){}
+  const hit=await fromAnyCache();if(hit)return hit;
+  return new Response(OFFLINE_HTML,{status:200,headers:{'Content-Type':'text/html; charset=utf-8'}})}
 
-self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  let url;
-  try { url = new URL(req.url); } catch (err) { return; }
-  const same = url.origin === self.location.origin;
-
-  if (req.mode === 'navigate' || (same && (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')))) {
-    e.respondWith(handleNavigate(req));
-    return;
-  }
-
-  if (same && url.pathname.endsWith('/version.json')) {
-    e.respondWith(
-      fetch(req, { cache: 'no-store' }).catch(() =>
-        new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }))
-    );
-    return;
-  }
-
-  if (CDN_HOSTS.includes(url.hostname)) {
-    e.respondWith((async () => {
-      const lib = await caches.open(LIBS);
-      const hit = await lib.match(req);
-      if (hit) return hit;
-      try {
-        const res = await fetch(req);
-        if (res && (res.ok || res.type === 'opaque')) await lib.put(req, res.clone());
-        return res;
-      } catch (err) {
-        return new Response('', { status: 504, statusText: 'Offline' });
-      }
-    })());
-    return;
-  }
-
-  if (same) {
-    e.respondWith((async () => {
-      const hit = await caches.match(req, { ignoreSearch: true });
-      if (hit) return hit;
-      try {
-        const res = await fetch(req);
-        if (res && res.ok) { const c = await caches.open(VERSION); await c.put(req, res.clone()); }
-        return res;
-      } catch (err) {
-        return new Response('', { status: 504, statusText: 'Offline' });
-      }
-    })());
-  }
-  // বাকি সব (Cloud Sync ইত্যাদি) — সরাসরি network, ক্যাশ নয়
-});
+self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET')return;const u=new URL(req.url);
+  /* CDN libraries: cache-first in a cache that survives version changes (opaque responses too) */
+  if(CDN.test(req.url)){e.respondWith((async()=>{const c=await caches.open(LIBS);const hit=await c.match(req);if(hit)return hit;
+    try{const r=await fetch(req);if(r&&(r.ok||r.type==='opaque'))c.put(req,r.clone());return r}catch(x){return new Response('',{status:504,statusText:'Offline'})}})());return}
+  if(u.origin!==location.origin)return;
+  const scopePath=new URL(self.registration.scope).pathname;
+  const isPage=req.mode==='navigate'||u.pathname===scopePath||u.pathname.endsWith('/')||u.pathname.endsWith('/index.html');
+  if(isPage){e.respondWith(page());return}
+  if(u.pathname.endsWith('version.json')){e.respondWith(fetch(req,{cache:'no-store'}).catch(()=>new Response('{}',{headers:{'Content-Type':'application/json'}})));return}
+  /* other files of this app: cache-first, else network (and keep a copy) */
+  e.respondWith((async()=>{const hit=await caches.match(req,{ignoreSearch:true});if(hit)return hit;
+    try{const r=await fetch(req);if(r&&r.ok){const c=await caches.open(CACHE);c.put(req,r.clone())}return r}catch(x){return new Response('',{status:504,statusText:'Offline'})}})())});

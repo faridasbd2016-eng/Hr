@@ -1,4 +1,5 @@
 {
-  "version": "4.0",
-  "notes": "Standard HR & Payroll — নতুন নকশা, Organization মডিউল, Standard Print"
+  "version": "2.8.2",
+  "date": "2026-11-29",
+  "notes": "Mobile fixes: menu, tap targets, no redraw while touching, pull-to-refresh, pharmacy mobile nav"
 }
