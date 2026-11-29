@@ -3149,7 +3149,12 @@ const NV_CSS=`<style>
 .nv .nvSum .nt{background:#fff!important;border:2px solid #000!important}.nv .nvSum .nt span,.nv .nvSum .nt b{color:#000!important}
 .nv .nvDoc{font-size:10px;color:#333;text-align:right;margin-top:3px;letter-spacing:.3px}
 /* v4.0.1 — Standard সারির উচ্চতা: ভেতরের পাতাও Top Sheet এর মতো পরিষ্কার (সই করার জায়গা সহ), খুব চিকন নয় */
-.psheet .nv:not(.nvTS) table.nvT tbody td{height:8.5mm!important;padding:2px 5px!important;font-size:12.5px!important;line-height:1.25!important;vertical-align:middle}
+.psheet .nv:not(.nvTS) table.nvT tbody td{height:8.5mm!important;padding:2px 4px!important;font-size:12px!important;line-height:1.2!important;vertical-align:middle}
+/* v4.0.3 — নাম ও পদবী পুরোটা দেখায় (দরকারে ২ লাইনে, Excel এর মতো) — আর কাটা পড়ে না; তারিখ/সংখ্যা কখনো ভাঙে না */
+.psheet .nv:not(.nvTS) table.nvT tbody td.l{white-space:normal!important;text-overflow:clip!important;overflow:visible!important;word-break:normal;overflow-wrap:anywhere;line-height:1.15!important}
+.psheet .nv:not(.nvTS) table.nvT tbody td{overflow:visible!important}
+.psheet .nv table.nvT td,.psheet .nv table.nvT th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.nv,.nv *{text-rendering:geometricPrecision}
 .psheet .nv:not(.nvTS) table.nvT thead th{padding:5px 4px!important;font-size:11.5px!important;line-height:1.25!important}
 .psheet .nv:not(.nvTS) table.nvT tr.tot td{height:9mm!important;font-size:13px!important}
 .psheet.xdense .nv .nvCo{font-size:21px!important}
@@ -3251,7 +3256,7 @@ function printSalary(){
         <td class="c">${r.absentDays||'-'}</td><td>${d(r.absentSal)}</td><td>${pIntD(r.payable)}</td>
         <td>${d(r.arrears)}</td><td>${d(r.holiday)}</td><td>${pIntD(pay2)}</td>
         <td>${d(r.deposit)}</td><td>${d(r.advance)}</td><td>${d(r.tds)}</td><td>${d(r.deposit+r.advance+r.tds)}</td><td class="net">${pIntD(r.net)}</td><td></td></tr>`);});
-    html+=nvPages({dens:densClass(list.length),top:(pi,pn)=>nvHead('Payroll Register',[['Salary Month',mon],['Category',esc(c)],['Month Days',md],['Employees',list.length],['Status',st],['Sheet',(ci+2)+' of '+sheets+(pn>1?' · Page '+pi+'/'+pn:'')]]),tbl:`<colgroup><col style="width:2.3%"><col style="width:10.5%"><col style="width:9%"><col style="width:4.6%"><col style="width:4.4%"><col style="width:3.6%"><col style="width:4%"><col style="width:4%"><col style="width:3.3%"><col style="width:3.4%"><col style="width:3%"><col style="width:2.8%"><col style="width:4.1%"><col style="width:4.2%"><col style="width:4%"><col style="width:3.9%"><col style="width:4.4%"><col style="width:3.9%"><col style="width:4%"><col style="width:3%"><col style="width:3.8%"><col style="width:4.8%"><col style="width:5%"></colgroup>
+    html+=nvPages({dens:densClass(list.length),top:(pi,pn)=>nvHead('Payroll Register',[['Salary Month',mon],['Category',esc(c)],['Month Days',md],['Employees',list.length],['Status',st],['Sheet',(ci+2)+' of '+sheets+(pn>1?' · Page '+pi+'/'+pn:'')]]),tbl:`<colgroup><col style="width:2.2%"><col style="width:10.6%"><col style="width:10.4%"><col style="width:5.5%"><col style="width:4.3%"><col style="width:3.3%"><col style="width:4.0%"><col style="width:4.0%"><col style="width:3.3%"><col style="width:3.4%"><col style="width:3%"><col style="width:2.5%"><col style="width:3.8%"><col style="width:4.2%"><col style="width:3.6%"><col style="width:3.5%"><col style="width:4.2%"><col style="width:3.6%"><col style="width:3.7%"><col style="width:2.9%"><col style="width:3.6%"><col style="width:4.6%"><col style="width:5.8%"></colgroup>
       <thead><tr><th class="gE" colspan="6">Employee</th><th class="gB" colspan="5">Salary Breakdown</th><th class="gB" colspan="3">Absence</th><th class="gA" colspan="3">Additions</th><th class="gD" colspan="4">Deductions</th><th class="gN" rowspan="2">Net Payable</th><th class="gE" rowspan="2">Signature</th></tr>
       <tr><th>SL</th><th>Name</th><th>Designation</th><th>Joined</th><th>Gross</th><th>Present</th><th class="gB">Basic</th><th class="gB">House Rent</th><th class="gB">Conv.</th><th class="gB">Medical</th><th class="gB">Others</th><th class="gB">Days</th><th class="gB">Amount</th><th class="gB">Payable</th><th class="gA">Arrears</th><th class="gA">Holiday</th><th class="gA">Total</th><th class="gD">Deposit</th><th class="gD">Advance</th><th class="gD">TDS</th><th class="gD">Total</th></tr></thead>`,rows,tot:`<tr class="tot"><td></td><td class="l" colspan="3">Total (${sl} Employees)</td><td>${pIntD(T.g)}</td><td></td><td>${pIntD(T.b)}</td><td>${pIntD(T.r)}</td><td>${pIntD(T.cv)}</td><td>${pIntD(T.md)}</td><td>${pIntD(T.o)}</td><td></td><td>${pIntD(T.abs)}</td><td>${pIntD(T.pay)}</td><td>${pIntD(T.arr)}</td><td>${pIntD(T.hol)}</td><td>${pIntD(T.pay2)}</td><td>${pIntD(T.dep)}</td><td>${pIntD(T.adv)}</td><td>${pIntD(T.tds)}</td><td>${pIntD(T.dep+T.adv+T.tds)}</td><td>${pIntD(T.net)}</td><td></td></tr>`,after:`${nvSum(salBoxes(T.g,T.abs,T.arr,T.hol,T.dep+T.adv+T.tds,T.net,tk),inWords(Math.round(T.net)))}`});
   });
@@ -4115,6 +4120,11 @@ function _ovGuardOk(){
 
 /* ===== v2.0 — Version ও Changelog (নতুন build দিলে এখানে সবার উপরে একটা entry যোগ করুন) ===== */
 const CHANGELOG=[
+  {v:'4.0.3',d:'29 Nov 2026',t:'Salary Sheet Print — পদবী পুরো, তারিখ কাটে না, PDF ঝকঝকে',items:[
+    'Payroll Register: পদবী ও নাম আর কাটা পড়ে না — লম্বা হলে Excel এর মতো ২ লাইনে পুরোটা দেখায়',
+    'Joined (যোগদান) তারিখের কলাম চওড়া — "01-Mar-21" আর কাটে না; সব কলামের মাপ নতুন করে সাজানো, Legal Landscape এ সব কলাম এক পাতায়',
+    'PDF Download আরও ঝকঝকে: কম্পিউটারে 4x রেজোলিউশন ও PNG (আগে 3x JPEG — লেখা একটু ঘোলা লাগত); মোবাইলে 3x সর্বোচ্চ মানের JPEG',
+    'সবচেয়ে পরিষ্কার (vector) PDF চাইলে: Print → Destination: "Save as PDF" — Excel এর PDF এর মতোই ধারালো']},
   {v:'4.0.2',d:'29 Nov 2026',t:'Login পাতায় Cloud Setup শুধু দরকার হলে',items:[
     'Cloud একবার সেট হয়ে ঠিকমতো চললে Login পাতায় "☁️ Cloud Setup" লিংক আর দেখায় না — ক্লায়েন্ট এটা দেখে Cloud এর তথ্য বদলাতে বা দেখতে পারবে না',
     'আবার দেখাবে যদি: Cloud সেট করা না থাকে, এই ডিভাইসে কোনো ডাটা না থাকে, Cloud থেকে সংযোগ বিচ্ছিন্ন হয় (ভুল Secret/URL, Supabase Key বাতিল) অথবা Cloud এর ডাটা মুছে যায়',
@@ -10319,8 +10329,8 @@ async function _pdPdf(){
     const lib=await new Promise((res,rej)=>{const w=ifr.contentWindow;if(w.html2pdf)return res(w.html2pdf);const sc=d.createElement('script');sc.src=PDF_LIB;sc.onload=()=>res(w.html2pdf);sc.onerror=()=>rej(new Error('lib'));d.head.appendChild(sc);});
     const by=(CU&&CU.name)||'System', stamp=new Date().toLocaleString('en-GB'), pageNo=!(S.settings&&S.settings.printPageNo===false);
     // অপশনগুলো iframe এর নিজের JS জগতে বানাতে হয় (নাহলে html2pdf Array চিনতে পারে না)
-    const opts=ifr.contentWindow.JSON.parse(JSON.stringify({margin:mar,filename:fname,image:{type:'jpeg',quality:0.98},
-      html2canvas:{scale:3,useCORS:true,backgroundColor:'#ffffff',windowWidth:wpx,scrollX:0,scrollY:0},
+    const opts=ifr.contentWindow.JSON.parse(JSON.stringify({margin:mar,filename:fname,image:(document.documentElement.classList.contains('appm')?{type:'jpeg',quality:1}:{type:'png'}),
+      html2canvas:{scale:(document.documentElement.classList.contains('appm')?3:4),letterRendering:true,useCORS:true,backgroundColor:'#ffffff',windowWidth:wpx,scrollX:0,scrollY:0},
       jsPDF:{unit:'mm',format:pk,orientation:or},
       pagebreak:{mode:['css','legacy'],avoid:full?['.sign-area','.ack-box']:['tr','.xsign','.nvSum','.sign-area','.ack-box']}}));
     await lib().set(opts)
