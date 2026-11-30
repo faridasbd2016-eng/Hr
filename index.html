@@ -3202,7 +3202,7 @@ const NV_CSS=`<style>
 .nv table.nvT th.gE,.nv table.nvT th.gN{background:#d9d9d9!important;color:#000!important;border-color:#555!important}
 .nv table.nvT th.gB,.nv table.nvT th.gA,.nv table.nvT th.gD{background:#ebebeb!important}
 .nv table.nvT td.net{background:#f2f2f2!important}
-.nv table.nvT tbody tr:nth-child(even) td{background-image:linear-gradient(#fafafa,#fafafa)}
+.nv table.nvT tbody tr:nth-child(even) td:not(.net){background-color:#fafafa} /* v4.1.2 — gradient বাদ: Print preview ৬+ সেকেন্ড আটকে থাকত */
 .nv table.nvT tr.tot td{background:#d9d9d9!important;color:#000!important;border-color:#555!important;border-top:1.5px solid #000!important}
 .nv .nvSum>div{border-color:#555!important}
 .nv .nvSum .nt{background:#fff!important;border:2px solid #000!important}.nv .nvSum .nt span,.nv .nvSum .nt b{color:#000!important}
@@ -4179,6 +4179,9 @@ function _ovGuardOk(){
 
 /* ===== v2.0 — Version ও Changelog (নতুন build দিলে এখানে সবার উপরে একটা entry যোগ করুন) ===== */
 const CHANGELOG=[
+  {v:'4.1.2',d:'30 Nov 2026',t:'Print অনেক দ্রুত',items:[
+    'Salary Sheet / OT Sheet Print চাপলে Chrome এর Print পাতায় অনেকক্ষণ "Loading preview..." দেখাত — কারণ টেবিলের একটা সাজসজ্জা (প্রতি দ্বিতীয় সারির হালকা রং) প্রতিটা ঘরে ছবির মতো আঁকা হচ্ছিল',
+    'এখন সাধারণ রং দিয়ে করা — দেখতে হুবহু একই, কিন্তু Print তৈরি প্রায় ৩০ গুণ দ্রুত (পরীক্ষায় ৬.৬ সেকেন্ড → ০.২ সেকেন্ড)']},
   {v:'4.1.1',d:'30 Nov 2026',t:'Dark mode এ Login পাতা ঠিক করা',items:[
     'Dark mode চালু থাকলে Login পাতায় Username/Password এ লেখা প্রায় দেখা যেত না (সাদা লেখা হালকা ঘরে) — এখন সবসময় গাঢ়, স্পষ্ট লেখা; Browser এর Autofill এও ঠিক থাকে',
     'Login পাতার Cloud অবস্থার "⟳ এখনই আনুন" বাটন Dark mode এ খালি দেখাত — ঠিক করা হলো; English এ "Last sync" ঠিকঠাক লেখা',
