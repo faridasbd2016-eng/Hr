@@ -3207,6 +3207,9 @@ const NV_CSS=`<style>
 .nv .nvSum>div{border-color:#555!important}
 .nv .nvSum .nt{background:#fff!important;border:2px solid #000!important}.nv .nvSum .nt span,.nv .nvSum .nt b{color:#000!important}
 .nv .nvDoc{font-size:10px;color:#333;text-align:right;margin-top:3px;letter-spacing:.3px}
+.nv .nvTopC{margin-bottom:3px}
+.nv .nvTop{gap:14px}.nv .nvTop>.nvBrand{flex:1 1 auto;min-width:0}.nv .nvCo{white-space:nowrap}.nv .nvTop>div:last-child:not(.nvBrand){flex:0 1 auto}
+.nv .nvMeta{display:flex;flex-wrap:wrap;gap:3px 18px;font-size:11.5px;color:#111;padding:3px 0 6px;border-bottom:1px solid #999;margin-bottom:6px}.nv .nvMeta b{font-weight:700}
 /* v4.0.1 — Standard সারির উচ্চতা: ভেতরের পাতাও Top Sheet এর মতো পরিষ্কার (সই করার জায়গা সহ), খুব চিকন নয় */
 .psheet .nv:not(.nvTS) table.nvT tbody td{height:8.5mm!important;padding:2px 4px!important;font-size:12px!important;line-height:1.2!important;vertical-align:middle}
 /* v4.0.3 — নাম ও পদবী পুরোটা দেখায় (দরকারে ২ লাইনে, Excel এর মতো) — আর কাটা পড়ে না; তারিখ/সংখ্যা কখনো ভাঙে না */
@@ -3222,8 +3225,12 @@ function nvHead(title,info){
   const s=S.settings||{};
   const cells=[];for(let i=0;i<info.length;i+=2){const a=info[i],b=info[i+1];cells.push(`<tr><td class="k">${a[0]}</td><td>${a[1]}</td>${b?`<td class="k">${b[0]}</td><td>${b[1]}</td>`:''}</tr>`);}
   const ct=[s.coPhone?'Phone: '+esc(s.coPhone):'',s.coEmail?'Email: '+esc(s.coEmail):'',s.coWeb?esc(s.coWeb):''].filter(Boolean).join(' &nbsp;|&nbsp; ');
-  return `<div class="nvTop"><div class="nvBrand">${s.logo?`<img class="nvLogo" src="${s.logo}">`:''}<div><div class="nvCo">${esc(s.company||'')}</div><div class="nvAd">${esc(s.address||'')}</div>${ct?`<div class="nvCt">${ct}</div>`:''}<div class="nvTt">${title}</div></div></div>
-    <div><table class="nvInfo"><tbody>${cells.join('')}</tbody></table><div class="nvDoc">Printed: ${new Date().toLocaleDateString('en-GB')}</div></div></div>`;
+  /* v4.1.3 — ডানে-উপরের তথ্যের বাক্স শুধু Top Sheet এ; ভেতরের পাতায় এক লাইনে (Category শিরোনামে)। "Printed" তারিখ নিচের footer এ আছে, তাই উপর থেকে বাদ */
+  const brand=`<div class="nvBrand">${s.logo?`<img class="nvLogo" src="${s.logo}">`:''}<div><div class="nvCo">${esc(s.company||'')}</div><div class="nvAd">${esc(s.address||'')}</div>${ct?`<div class="nvCt">${ct}</div>`:''}`;
+  if(/Summary/i.test(title)) return `<div class="nvTop">${brand}<div class="nvTt">${title}</div></div></div><div><table class="nvInfo"><tbody>${cells.join('')}</tbody></table></div></div>`;
+  const cat=(info.find(x=>x[0]==='Category')||[])[1];
+  const meta=info.filter(x=>x[0]!=='Category'&&x[0]!=='OT Rate').map(x=>`<span><b>${x[0]}:</b> ${x[1]}</span>`).join('');
+  return `<div class="nvTop nvTopC">${brand}<div class="nvTt">${title}${cat?' — '+cat:''}</div></div></div></div><div class="nvMeta">${meta}</div>`;
 }
 function nvSum(boxes,words){
   return `<div class="nvSum">${boxes.map(b=>`<div class="${b[2]||''}"><span>${b[0]}</span><b>${b[1]}</b></div>`).join('')}<div class="wd"><span>In Words</span><b style="font-weight:400;font-size:inherit">${words}</b></div></div>`;
@@ -3250,7 +3257,7 @@ function _prWidthPx(or){
   return Math.round(((or==='landscape'?mm[1]:mm[0])-14)*96/25.4);
 }
 function nvPages(o){ // o: {dens, top(pi,pn), tbl (colgroup+thead), rows:[], tot, after, or}
-  const or=o.or||'landscape', mh=_prMhPx(or), W=_prWidthPx(or);
+  const or=o.or||window._prOr||'landscape', mh=_prMhPx(or), W=_prWidthPx(or);
   const box=document.createElement('div');
   box.style.cssText='position:absolute;left:-30000px;top:0;width:'+W+'px;visibility:hidden;background:#fff';
   box.innerHTML=NV_CSS+(o.css||'')+'<div class="'+(o.wrap||'')+'"><div class="psheet xls'+(o.dens||'')+'"><div class="nv">'+o.top(1,1)+'<table class="nvT">'+o.tbl+'<tbody>'+o.rows.join('')+o.tot+'</tbody></table>'+(o.after||'')+'</div></div></div>';
@@ -3271,8 +3278,9 @@ function nvPages(o){ // o: {dens, top(pi,pn), tbl (colgroup+thead), rows:[], tot
     let h=0,j=i; while(j<o.rows.length&&h+(rowH[j]||22)<=cap){h+=rowH[j]||22;j++;}
     if(j===o.rows.length){ // বাকি সব এই পাতায় ধরে — স্বাক্ষরের জায়গা আছে কি?
       if(h+lastExtra<=cap){chunks.push([i,j]);i=j;break;}
-      let k=j,hh=h;while(k>i+1&&hh+lastExtra>cap){k--;hh-=rowH[k]||22;}
-      if(k===j)k=j-1; chunks.push([i,Math.max(i+1,k)]);i=Math.max(i+1,k);continue;
+      /* v4.1.3 — আগে স্বাক্ষরের জায়গা রাখতে এই পাতা থেকে অনেক সারি সরিয়ে দিত (নিচে বড় ফাঁকা)।
+         এখন পাতা পুরো ভরে, শুধু শেষের যতটুকু দরকার (কমপক্ষে ১ সারি) পরের পাতায় মোট ও স্বাক্ষরের সাথে যায় */
+      let k=j-1; if(k<=i)k=i+1; chunks.push([i,k]);i=k;continue;
     }
     if(j===i)j=i+1; chunks.push([i,j]);i=j;
   }
@@ -3319,7 +3327,9 @@ function printSalary(){
       <thead><tr><th class="gE" colspan="6">Employee</th><th class="gB" colspan="5">Salary Breakdown</th><th class="gB" colspan="3">Absence</th><th class="gA" colspan="3">Additions</th><th class="gD" colspan="4">Deductions</th><th class="gN" rowspan="2">Net Payable</th><th class="gE" rowspan="2">Signature</th></tr>
       <tr><th>SL</th><th>Name</th><th>Designation</th><th>Joined</th><th>Gross</th><th>Present</th><th class="gB">Basic</th><th class="gB">House Rent</th><th class="gB">Conv.</th><th class="gB">Medical</th><th class="gB">Others</th><th class="gB">Days</th><th class="gB">Amount</th><th class="gB">Payable</th><th class="gA">Arrears</th><th class="gA">Holiday</th><th class="gA">Total</th><th class="gD">Deposit</th><th class="gD">Advance</th><th class="gD">TDS</th><th class="gD">Total</th></tr></thead>`,rows,tot:`<tr class="tot"><td></td><td class="l" colspan="3">Total (${sl} Employees)</td><td>${pIntD(T.g)}</td><td></td><td>${pIntD(T.b)}</td><td>${pIntD(T.r)}</td><td>${pIntD(T.cv)}</td><td>${pIntD(T.md)}</td><td>${pIntD(T.o)}</td><td></td><td>${pIntD(T.abs)}</td><td>${pIntD(T.pay)}</td><td>${pIntD(T.arr)}</td><td>${pIntD(T.hol)}</td><td>${pIntD(T.pay2)}</td><td>${pIntD(T.dep)}</td><td>${pIntD(T.adv)}</td><td>${pIntD(T.tds)}</td><td>${pIntD(T.dep+T.adv+T.tds)}</td><td>${pIntD(T.net)}</td><td></td></tr>`,after:`${nvSum(salBoxes(T.g,T.abs,T.arr,T.hol,T.dep+T.adv+T.tds,T.net,tk),inWords(Math.round(T.net)))}`});
   });
-  doPrint(html,'landscape');
+  if(window._prCapMode){window._prCap=html;return;}
+  window._prRebuildFn=printSalary;
+  doPrint(html,window._prOr||'landscape');
 }
 /* ===================== v3.5 — Overtime Payment Register (সবুজ, Legal Portrait) — Salary Sheet থেকে আলাদা চেহারা ===================== */
 const OT_CSS=`<style>
@@ -3384,7 +3394,9 @@ function printOT(){
       <thead><tr><th class="gE">SL</th><th class="gE">Name</th><th class="gE">Designation</th><th class="gE">Joined</th><th class="gB">Gross Salary</th><th class="gB">OT Hours</th><th class="gB">OT Rate</th><th class="gA">OT Amount</th><th class="gA">Arrears</th><th class="gN">Total Payable</th><th class="gE">Signature</th></tr></thead>`,rows,tot:`<tr class="tot"><td></td><td class="l" colspan="4">Total (${sl} Employees)</td><td>${p2(T.h)}</td><td></td><td>${p2D(T.net)}</td><td>${p2D(T.arr)}</td><td>${p2D(T.tot)}</td><td></td></tr>`,after:`${nvSum([['Total OT Hours',p2(T.h)],['Arrears','Tk '+p2D(T.arr)],['Total Payable','Tk '+p2D(T.tot),'nt']],inWords(Math.round(T.tot)))}`});
   });
   html+='</div>';
-  doPrint(html,'landscape');
+  if(window._prCapMode){window._prCap=html;return;}
+  window._prRebuildFn=printOT;
+  doPrint(html,window._prOr||'landscape');
 }
 
 
@@ -4179,6 +4191,11 @@ function _ovGuardOk(){
 
 /* ===== v2.0 — Version ও Changelog (নতুন build দিলে এখানে সবার উপরে একটা entry যোগ করুন) ===== */
 const CHANGELOG=[
+  {v:'4.1.3',d:'02 Dec 2026',t:'Salary ও OT Print — উপরের বাক্স শুধু Top Sheet এ, পাতা পুরো ভরে',items:[
+    'ডানে-উপরের তথ্যের বাক্স (Month, Employees, Status, Sheet) এখন শুধু Top Sheet এ; ভেতরের পাতায় Category শিরোনামেই ("PAYROLL REGISTER — Permanent Worker") আর বাকি তথ্য এক লাইনে — বেশি জায়গা পায়',
+    'উপরের "Printed: তারিখ" বাদ — নিচের footer এ তারিখ-সময় আগে থেকেই আছে',
+    'পাতা ভাগ ঠিক করা: আগে স্বাক্ষরের জায়গা রাখতে অনেক সারি পরের পাতায় পাঠাত, নিচে বড় ফাঁকা থাকত (যেমন Permanent Worker এ ৯ জন) — এখন পাতা পুরো ভরে, শুধু যতটুকু না ধরে ততটুকু পরের পাতায় মোট ও স্বাক্ষরসহ',
+    'OT Sheet Portrait (Legal) এও একই — নিচে ফাঁকা রেখে পরের পাতায় যায় না; Landscape এ Salary Sheet এর মতোই']},
   {v:'4.1.2',d:'30 Nov 2026',t:'Print অনেক দ্রুত',items:[
     'Salary Sheet / OT Sheet Print চাপলে Chrome এর Print পাতায় অনেকক্ষণ "Loading preview..." দেখাত — কারণ টেবিলের একটা সাজসজ্জা (প্রতি দ্বিতীয় সারির হালকা রং) প্রতিটা ঘরে ছবির মতো আঁকা হচ্ছিল',
     'এখন সাধারণ রং দিয়ে করা — দেখতে হুবহু একই, কিন্তু Print তৈরি প্রায় ৩০ গুণ দ্রুত (পরীক্ষায় ৬.৬ সেকেন্ড → ০.২ সেকেন্ড)']},
@@ -10514,8 +10531,8 @@ function prPaperOpts(sel){return PR_PAPERS.map(([v,l])=>`<option value="${v}"${s
 function doPrint(html,orientation,skipFooter){
   orientation=orientation||'landscape';
   const st=S.settings||{};
-  if(st.printAsk===false){_doPrintNow(html,orientation,skipFooter,true);return;}
-  _pdPending={html,orientation,skipFooter};
+  if(st.printAsk===false){window._prRebuildFn=null;_doPrintNow(html,orientation,skipFooter,true);return;}
+  _pdPending={html,orientation,skipFooter,rebuild:window._prRebuildFn||null};window._prRebuildFn=null;
   const paper=prPaper(orientation);
   const card=(v,lbl,w,h)=>`<label class="pdOpt"><input type="radio" name="pd_or" value="${v}" ${orientation===v?'checked':''} onchange="$('#pd_paper').value=prPaper(this.value)"><span class="pdBox"><span class="pdPg" style="width:${w}px;height:${h}px"><i></i><i></i><i></i></span><b>${lbl}</b>${orientation===v?'<small>প্রস্তাবিত</small>':''}</span></label>`;
   $('#overlay2').innerHTML=`<div class="modal" style="max-width:430px"><div class="modal-h"><h3>🖨 Print সেটিং</h3><button class="x" onclick="closeM2()">×</button></div>
@@ -10532,6 +10549,17 @@ function doPrint(html,orientation,skipFooter){
   setTimeout(()=>{const b=$('#pd_go');if(b)b.focus();},50);
 }
 /* ===== v2.4 — সরাসরি PDF Download (Print এর মতোই চেহারা, বাছাই করা কাগজ ও দিকে) ===== */
+/* v4.1.3 — Print এর সময় দিক (Portrait/Landscape) বদলালে Salary/OT Sheet নতুন দিকের মাপে আবার পাতা ভাগ হয় —
+   আগে Landscape এর মাপে ভাগ করা পাতা Portrait কাগজে ছাপা হত, তাই নিচে অনেক জায়গা খালি থাকত */
+function _prRebuildFor(fn,or){
+  window._prOr=or; window._prCap=null; window._prCapMode=true;
+  try{ fn(); }catch(e){ console.error(e); } finally{ window._prCapMode=false; window._prOr=null; }
+  const h=window._prCap; window._prCap=null; return h;
+}
+function _pdMaybeRebuild(p,or){
+  if(p&&p.rebuild&&or!==p.orientation){ const h=_prRebuildFor(p.rebuild,or); if(h){ p.html=h; p.orientation=or; } }
+  return p;
+}
 function _pdReadSave(){
   const or=((document.querySelector('input[name="pd_or"]:checked')||{}).value)||(_pdPending&&_pdPending.orientation)||'landscape';
   const paper=($('#pd_paper')||{}).value||prPaper(or);
@@ -10561,7 +10589,7 @@ const PDF_MM={legal:[215.9,355.6],a4:[210,297],letter:[215.9,279.4]};
 async function _pdPdf(){
   if(!_pdPending)return;
   const {or,paper}=_pdReadSave();const pk=paper==='auto'?'a4':paper;
-  const p=_pdPending;_pdPending=null;
+  const p=_pdMaybeRebuild(_pdPending,or);_pdPending=null;
   const btn=$('#pd_pdf');if(btn){btn.disabled=true;btn.textContent='⏳ PDF তৈরি হচ্ছে...';}
   const fname=_pdfName(p.html);window._printName='';
   let ifr=null;
@@ -10623,7 +10651,7 @@ function _pdGo(){
   if(S.settings[pk]!==paper){S.settings[pk]=paper;ch=true;}
   if($('#pd_noask')&&$('#pd_noask').checked){S.settings.printAsk=false;ch=true;}
   if(ch)save();
-  const p=_pdPending;_pdPending=null;
+  const p=_pdMaybeRebuild(_pdPending,or);_pdPending=null;
   const o=$('#overlay2');o.classList.remove('show');o.innerHTML='';
   _doPrintNow(p.html,or,p.skipFooter,or===p.orientation);
 }
