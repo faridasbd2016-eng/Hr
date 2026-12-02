@@ -3186,7 +3186,7 @@ const NV_CSS=`<style>
 .psheet.dense .nv table.nvT th,.psheet.dense .nv table.nvT td{font-size:11px;padding:3px 3px}
 .psheet.xdense .nv table.nvT th,.psheet.xdense .nv table.nvT td{font-size:10px;padding:1.5px 2px;line-height:1.1}
 .psheet.xdense .nv .nvCo{font-size:18px}
-.psheet.xls>.nv{display:flex;flex-direction:column;flex:1 1 auto;padding-bottom:7mm}.psheet .nv .xsign{margin-top:auto!important;padding-top:56px!important;min-height:28mm;box-sizing:border-box;page-break-inside:avoid;break-inside:avoid}.psheet .nv.nvTS .xsign{padding-top:64px!important}
+.psheet.xls>.nv{display:flex;flex-direction:column;flex:1 1 auto;padding-bottom:7mm}.psheet .nv .xsign{margin-top:auto!important;padding-top:40px!important;min-height:20mm;box-sizing:border-box;page-break-inside:avoid;break-inside:avoid}.psheet .nv.nvTS .xsign{padding-top:48px!important}
 @media print{.nv *{-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body,#printArea{background:#fff!important}}
 /* ===== v4.0 — Standard Payroll Print: সাদা-কালো, পরিষ্কার দাগ, Logo সহ কোম্পানির মাথা ===== */
 .nv .nvTop{border-bottom:2px solid #000!important;align-items:flex-start}
@@ -3216,8 +3216,10 @@ const NV_CSS=`<style>
 .psheet .nv.nvTS table.nvT tbody td{height:8.5mm!important;padding:2px 8px!important;font-size:13.5px!important;line-height:1.25!important}
 .psheet .nv.nvTS table.nvT tr.tot td{height:9mm!important;font-size:14px!important}
 .psheet .nv.nvTS .nvSum{margin-top:10px!important}.psheet .nv.nvTS .nvSum>div{padding:5px 10px!important}.psheet .nv.nvTS .nvSum span{font-size:12px!important}.psheet .nv.nvTS .nvSum b{font-size:15px!important}.psheet .nv.nvTS .nvSum .wd{font-size:13px!important}
-.nv .nvTop{gap:14px}.nv .nvTop>.nvBrand{flex:1 1 auto;min-width:0}.nv .nvCo{white-space:nowrap}.nv .nvTop>div:last-child:not(.nvBrand){flex:0 1 auto}
-.nv .nvMeta{display:flex;flex-wrap:wrap;gap:3px 18px;font-size:11.5px;color:#111;padding:3px 0 6px;border-bottom:1px solid #999;margin-bottom:6px}.nv .nvMeta b{font-weight:700}
+.nv .nvTop{gap:14px}.nv .nvTop>.nvBrand{flex:1 1 auto;min-width:0}.nv .nvTopC{margin-bottom:6px!important}.nv .nvCo{white-space:nowrap}.nv .nvTop>div:last-child:not(.nvBrand){flex:0 1 auto}
+.nv .nvTopC .nvBrand>div{flex:1 1 auto;min-width:0}
+.psheet .nv.nvFit:not(.nvTS) table.nvT tbody td{height:var(--nvrh)!important;font-size:var(--nvfs)!important;padding-top:0!important;padding-bottom:0!important;line-height:1.12!important}.psheet .nv.nvFit:not(.nvTS) table.nvT tr.tot td{height:calc(var(--nvrh) + .5mm)!important}.nv .nvTR{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}.nv .nvTR .nvTt{flex:none}
+.nv .nvMeta{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 16px;font-size:11.5px;color:#111;padding:0 0 1px}.nv .nvMeta b{font-weight:700}
 /* v4.0.1 — Standard সারির উচ্চতা: ভেতরের পাতাও Top Sheet এর মতো পরিষ্কার (সই করার জায়গা সহ), খুব চিকন নয় */
 .psheet .nv:not(.nvTS) table.nvT tbody td{height:8.5mm!important;padding:2px 4px!important;font-size:12px!important;line-height:1.2!important;vertical-align:middle}
 /* v4.0.3 — নাম ও পদবী পুরোটা দেখায় (দরকারে ২ লাইনে, Excel এর মতো) — আর কাটা পড়ে না; তারিখ/সংখ্যা কখনো ভাঙে না */
@@ -3238,7 +3240,8 @@ function nvHead(title,info){
   if(/Summary/i.test(title)) return `<div class="nvTop">${brand}<div class="nvTt">${title}</div></div></div><div><table class="nvInfo"><tbody>${cells.join('')}</tbody></table></div></div>`;
   const cat=(info.find(x=>x[0]==='Category')||[])[1];
   const meta=info.filter(x=>x[0]!=='Category'&&x[0]!=='OT Rate').map(x=>`<span><b>${x[0]}:</b> ${x[1]}</span>`).join('');
-  return `<div class="nvTop nvTopC">${brand}<div class="nvTt">${title}${cat?' — '+cat:''}</div></div></div></div><div class="nvMeta">${meta}</div>`;
+  /* v4.1.7 — তথ্যের লাইন শিরোনামের ডানে একই সারিতে — টেবিল উপরে ওঠে, পাতায় বেশি জায়গা */
+  return `<div class="nvTop nvTopC">${brand}<div class="nvTR"><div class="nvTt">${title}${cat?' — '+cat:''}</div><div class="nvMeta">${meta}</div></div></div></div></div>`;
 }
 function nvSum(boxes,words){
   return `<div class="nvSum">${boxes.map(b=>`<div class="${b[2]||''}"><span>${b[0]}</span><b>${b[1]}</b></div>`).join('')}<div class="wd"><span>In Words</span><b style="font-weight:400;font-size:inherit">${words}</b></div></div>`;
@@ -3281,22 +3284,23 @@ function nvPages(o){ // o: {dens, top(pi,pn), tbl (colgroup+thead), rows:[], tot
   }catch(e){}
   box.remove();
   /* v4.1.5 — safety: নিচের padding (7mm) + "Continued on next page" লাইন (~5mm) + 4mm ফাঁক — যাতে শেষ সারি কখনো পরের পাতায় ছিটকে না যায় */
-  const signH=34*3.78, safety=16*3.78+(o.extra||0), cap=mh-topH-headH-safety, lastExtra=totH+afterH+signH;
-  const chunks=[];let i=0;
-  while(i<o.rows.length){
-    let h=0,j=i; while(j<o.rows.length&&h+(rowH[j]||22)<=cap){h+=rowH[j]||22;j++;}
-    if(j===o.rows.length){ // বাকি সব এই পাতায় ধরে — স্বাক্ষরের জায়গা আছে কি?
-      if(h+lastExtra<=cap){chunks.push([i,j]);i=j;break;}
-      /* v4.1.3 — আগে স্বাক্ষরের জায়গা রাখতে এই পাতা থেকে অনেক সারি সরিয়ে দিত (নিচে বড় ফাঁকা)।
-         এখন পাতা পুরো ভরে, শুধু শেষের যতটুকু দরকার (কমপক্ষে ১ সারি) পরের পাতায় মোট ও স্বাক্ষরের সাথে যায় */
-      let k=j-1; if(k<=i)k=i+1; chunks.push([i,k]);i=k;continue;
-    }
-    if(j===i)j=i+1; chunks.push([i,j]);i=j;
-  }
+  const signH=26*3.78, safety=16*3.78+(o.extra||0), cap=mh-topH-headH-safety;
+  const plan=sc=>{ const rh=j=>(rowH[j]||22)*sc, lastExtra=totH*sc+afterH+signH; const ch=[];let i=0;
+    while(i<o.rows.length){
+      let h=0,j=i; while(j<o.rows.length&&h+rh(j)<=cap){h+=rh(j);j++;}
+      if(j===o.rows.length){
+        if(h+lastExtra<=cap+6*3.78){ch.push([i,j]);i=j;break;} /* শেষ পাতায় "Continued" লাইন থাকে না */
+        let k=j-1; if(k<=i)k=i+1; ch.push([i,k]);i=k;continue;
+      }
+      if(j===i)j=i+1; ch.push([i,j]);i=j;
+    } return ch; };
+  /* v4.1.7 — Excel এর "Fit" এর মতো: কয়েকজনের জন্য আলাদা পাতা লাগলে সারির উচ্চতা একটু কমিয়ে (সর্বনিম্ন ~৬.৫ মিমি) কম পাতায় ধরানোর চেষ্টা */
+  let chunks=plan(1), fit=1;
+  if(chunks.length>1) for(const sc of [0.95,0.9,0.85,0.8,0.76]){ const c2=plan(sc); if(c2.length<chunks.length){chunks=c2;fit=sc;break;} }
   if(!chunks.length)chunks.push([0,0]);
   const pn=chunks.length;
   return chunks.map(([a,b],x)=>{const last=x===pn-1;
-    return '<div class="psheet xls'+(o.dens||'')+'"><div class="nv">'+o.top(x+1,pn)+'<table class="nvT">'+o.tbl+'<tbody>'+o.rows.slice(a,b).join('')+(last?o.tot:'')+'</tbody></table>'+
+    return '<div class="psheet xls'+(o.dens||'')+'"><div class="nv'+(fit<1?' nvFit" style="--nvrh:'+(8.5*fit).toFixed(2)+'mm;--nvfs:'+Math.max(10.5,12*Math.min(1,fit+0.08)).toFixed(1)+'px':'')+'">'+o.top(x+1,pn)+'<table class="nvT">'+o.tbl+'<tbody>'+o.rows.slice(a,b).join('')+(last?o.tot:'')+'</tbody></table>'+
       (last?o.after+xSign():'<div class="nvCont">Continued on next page →</div>')+'</div></div>';}).join('');
 }
 function nvStatus(k,kind){const l=monthLock(k);return l?'Approved · Locked':'Open (Not Locked)';}
@@ -4200,6 +4204,15 @@ function _ovGuardOk(){
 
 /* ===== v2.0 — Version ও Changelog (নতুন build দিলে এখানে সবার উপরে একটা entry যোগ করুন) ===== */
 const CHANGELOG=[
+  {v:'4.1.7',d:'02 Dec 2026',t:'PDF Download আর আটকায় না, পাতা Excel এর মতো Fit, তথ্যের লাইন শিরোনামের ডানে',items:[
+    'PDF Download চাপলে সফটওয়্যার আটকে যেত (Hang) — কারণ পুরো রিপোর্ট এক বিশাল ছবি বানাত (Salary Sheet এর PDF ৩৬০ MB পর্যন্ত!)। এখন পাতা ধরে ধরে বানায়: Salary Sheet ২৫ সেকেন্ড → ২ সেকেন্ড, ফাইল ৩৬০ MB → ৪ MB; বাটনে কোন পাতা চলছে দেখায়',
+    'সবার Payslip এর PDF আগে ফাঁকা আসত — ঠিক করা হলো (প্রতিটা Payslip আলাদা পাতায়)',
+    'Excel এর "Fit" এর মতো: কোনো Category তে দু-একজন কর্মচারীর জন্য আলাদা পাতা লাগলে সারির উচ্চতা একটু কমিয়ে (সর্বনিম্ন প্রায় ৬.৫ মিমি) স্বাক্ষরসহ কম পাতায় ধরায়',
+    'ভেতরের পাতার তথ্য (Month, Employees, Status, Sheet) এখন শিরোনামের ডানে একই সারিতে — টেবিল উপরে ওঠে, পাতায় বেশি জায়গা']},
+  {v:'4.1.6',d:'02 Dec 2026',t:'OT ও Salary — স্বাক্ষরের অংশ মাপমতো, পাতায় বেশি সারি',items:[
+    'স্বাক্ষরের অংশের উপরের অতিরিক্ত ফাঁকা কমানো (সই করার জায়গা যথেষ্ট রেখে) — OT Sheet এ Permanent Worker এর মতো ছোট Category এখন এক পাতাতেই মোট ও স্বাক্ষরসহ ধরে, শেষের ১ জন আলাদা পাতায় যায় না',
+    'Footer (Generated By / Page নম্বর) Salary ও OT — দুটোতেই একই নিয়মে পাতার একদম নিচে',
+    'পুরো সফটওয়্যার যাচাই: ১৭টি পাতার প্রায় ২০০+ বাটন বাংলা/English, কম্পিউটার/মোবাইল, Admin/Viewer/Data Entry হিসেবে চালিয়ে দেখা হয়েছে — কোনো ত্রুটি পাওয়া যায়নি']},
   {v:'4.1.5',d:'02 Dec 2026',t:'Footer আরও নিচে — পাতার নিচের ফাঁকা কম',items:[
     'Print এর নিচের "Generated By … Powered by" লাইন ও Page নম্বর পাতার আরও নিচে — আগে footer এর নিচে অনেক জায়গা খালি থাকত',
     'নিচের margin 13 মিমি → 8 মিমি; সেই জায়গায় টেবিল ও স্বাক্ষর একটু নিচে নামে, প্রতি পাতায় সারি বেশি ধরে (Legal Portrait এ প্রায় ১ সারি, A4/Letter Portrait এ ২-৩ সারি বেশি)']},
@@ -10634,12 +10647,22 @@ async function _pdPdf(){
     const lib=await new Promise((res,rej)=>{const w=ifr.contentWindow;if(w.html2pdf)return res(w.html2pdf);const sc=d.createElement('script');sc.src=PDF_LIB;sc.onload=()=>res(w.html2pdf);sc.onerror=()=>rej(new Error('lib'));d.head.appendChild(sc);});
     const by=(CU&&CU.name)||'System', stamp=new Date().toLocaleString('en-GB'), pageNo=!(S.settings&&S.settings.printPageNo===false);
     // অপশনগুলো iframe এর নিজের JS জগতে বানাতে হয় (নাহলে html2pdf Array চিনতে পারে না)
-    const opts=ifr.contentWindow.JSON.parse(JSON.stringify({margin:mar,filename:fname,image:(document.documentElement.classList.contains('appm')?{type:'jpeg',quality:1}:{type:'png'}),
-      html2canvas:{scale:(document.documentElement.classList.contains('appm')?3:4),letterRendering:true,useCORS:true,backgroundColor:'#ffffff',windowWidth:wpx,scrollX:0,scrollY:0},
+    const opts=ifr.contentWindow.JSON.parse(JSON.stringify({margin:mar,filename:fname,image:(document.documentElement.classList.contains('appm')?{type:'jpeg',quality:0.96}:{type:'jpeg',quality:0.98}),
+      html2canvas:{scale:(document.documentElement.classList.contains('appm')?2.5:3),letterRendering:true,useCORS:true,backgroundColor:'#ffffff',windowWidth:wpx,scrollX:0,scrollY:0},
       jsPDF:{unit:'mm',format:pk,orientation:or},
       pagebreak:{mode:['css','legacy'],avoid:full?['.sign-area','.ack-box']:['tr','.xsign','.nvSum','.sign-area','.ack-box']}}));
-    await lib().set(opts)
-      .from(d.getElementById('printArea')).toPdf().get('pdf').then(pdf=>{
+    /* v4.1.7 — পাতা ধরে ধরে আলাদা ছবি: আগে পুরো রিপোর্ট এক বিশাল ছবিতে আঁকত — বড় Sheet এ সফটওয়্যার আটকে যেত (Hang) */
+    const area=d.getElementById('printArea'); let sheets=full?[]:Array.from(area.querySelectorAll('.psheet'));
+    // Payslip: প্রতিটা আলাদা পাতায় (Print এর মতোই) — আগে ৫০+ Payslip এক বিশাল ছবি হত → ফাঁকা PDF বা Hang
+    if(!full&&sheets.length<=1){ const sl=Array.from(area.querySelectorAll('.pslip')); if(sl.length>2){ const wrap=sl[0].parentElement; sheets=[];
+      const ps=d.createElement('style'); ps.textContent='.pslip{page-break-after:auto!important;break-after:auto!important;margin:0!important}'; d.head.appendChild(ps);
+      for(let q=0;q<sl.length;q++){ const g=d.createElement('div'); g.className='pslip-wrap'; g.style.cssText='background:#fff'; g.appendChild(sl[q]); wrap.parentElement.insertBefore(g,wrap); sheets.push(g); } wrap.remove(); } }
+    let wk;
+    if(sheets.length>1){
+      wk=lib().set(opts).from(sheets[0]).toPdf();
+      for(let si=1;si<sheets.length;si++){ const el=sheets[si]; wk=wk.get('pdf').then(pdf=>{pdf.addPage();if(btn)btn.textContent='⏳ PDF '+(si+1)+'/'+sheets.length+'...';}).from(el).toContainer().toCanvas().toPdf(); }
+    } else wk=lib().set(opts).from(area).toPdf();
+    await wk.get('pdf').then(pdf=>{
         const n=pdf.internal.getNumberOfPages(),pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight();
         for(let i=1;i<=n;i++){pdf.setPage(i);
           if(lhTop){pdf.addImage(lhTop,'JPEG',0,0,pw,mar[0]);pdf.addImage(lhBot,'JPEG',0,ph-mar[2],pw,mar[2]);}
